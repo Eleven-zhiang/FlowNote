@@ -17,6 +17,22 @@ A local-first Windows notebook with optional stock and crypto watchlists in sepa
 
 **[下载 Windows x64 版](https://github.com/Eleven-zhiang/FlowNote/releases/latest)** · [使用手册与快捷键](docs/guide.md) · [反馈问题或建议](https://github.com/Eleven-zhiang/FlowNote/issues/new/choose)
 
+## 黑白模式，低调摸鱼
+
+勾选右上角的「黑白」，红绿涨跌就变成了普通表格里的正负数。看完点一下「会议纪要」，继续写笔记。
+
+### 看股市 · 指数和自选股放在一张表里
+
+![FlowNote 股票行情黑白模式，会议纪要与股票行情并排，沪深指数和自选股用正负号显示涨跌](docs/stocks-mono.png)
+
+### 看加密 · 一眼扫过 24 小时涨跌
+
+![FlowNote 加密市场黑白模式，BTC、ETH、SOL 等现货交易对以黑色数字显示价格和涨跌幅](docs/crypto-mono.png)
+
+两张图均取自 FlowNote v1.1.0，展示的是截图时的行情快照。股票和加密市场可以分别记住黑白设置。
+
+### 回到笔记 · 搜索和分类
+
 ![FlowNote 笔记菜单，可按标题搜索、查看最近关闭的笔记和管理分类](docs/library.png)
 
 ## 第一次使用
