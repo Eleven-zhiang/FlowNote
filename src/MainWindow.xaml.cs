@@ -16,6 +16,9 @@ public partial class MainWindow : Window
     private sealed class Page(Entry entry, string? initial = null) : INotifyPropertyChanged
     {
         public Entry Data { get; set; } = entry;
+        public bool IsExtension { get; }
+        public string? ExtensionId { get; }
+        public UserControl? ExtensionContent { get; }
         public string Name => Data.Name;
         public bool Pinned => Data.Pinned;
 
@@ -30,6 +33,14 @@ public partial class MainWindow : Window
         public string? Initial { get; set; } = initial;
         public bool BodyDirty { get; set; } = initial != null;
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>创建不写入笔记库的扩展标签，关闭时释放视图并从标签栏移除。</summary>
+        public Page(ExtensionDefinition extension, UserControl content) : this(new Entry(Guid.NewGuid(), extension.Manifest.Name))
+        {
+            IsExtension = true;
+            ExtensionId = extension.Id;
+            ExtensionContent = content;
+        }
 
         /// <summary>只改显示名，不改变原件路径或草稿编号。</summary>
         public bool Rename()
@@ -53,12 +64,17 @@ public partial class MainWindow : Window
     private int revision;
     private bool dirty;
     private Page Current => (Page)Tabs.SelectedItem;
+    private readonly ExtensionManager extensions;
+    private Page? lastNote;
+    private IEnumerable<Page> OpenNotes => Tabs.Items.Cast<Page>().Where(page => !page.IsExtension);
 
     /// <summary>启动时恢复各标签和选中位置，加载期间不触发写盘。</summary>
-    public MainWindow(DraftStore store)
+    public MainWindow(DraftStore store, string? extensionRoot = null, string? extensionSettings = null)
     {
         this.store = store;
         InitializeComponent();
+        extensions = new(extensionRoot ?? Path.Combine(AppContext.BaseDirectory, "Extensions"),
+            extensionSettings ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlowNote"));
         StateChanged += (_, _) => WindowSurface.Margin = WindowState == WindowState.Maximized
             ? new Thickness(8) : new Thickness(0);
         var session = store.Load();
@@ -68,6 +84,11 @@ public partial class MainWindow : Window
         Tabs.SelectedIndex = session.Selected;
         timer.Tick += async (_, _) => await Save();
         Loaded += (_, _) => Current.Editor.Focus();
+        Loaded += async (_, _) => await LoadExtensions();
+        IsVisibleChanged += (_, _) => RefreshExtensionActivity();
+        StateChanged += (_, _) => RefreshExtensionActivity();
+        EditorPage.IsVisibleChanged += (_, _) => RefreshExtensionActivity();
+        Closed += (_, _) => StopExtensionTabs();
     }
 
     /// <summary>窄窗口收起按钮文字，给窗口控制键和标题拖动区留出空间。</summary>
@@ -87,7 +108,7 @@ public partial class MainWindow : Window
         else SystemCommands.MaximizeWindow(this);
     }
 
-    /// <summary>通过正常关闭流程退出，保留保存失败时阻止退出的保护。</summary>
+    /// <summary>标题栏关闭先触发保存检查，检查通过后由应用收起到托盘。</summary>
     private void CloseWindow(object sender, ExecutedRoutedEventArgs e) => SystemCommands.CloseWindow(this);
 
     /// <summary>首次选中才构造编辑器，未访问的标签不加载正文。</summary>
@@ -142,11 +163,27 @@ public partial class MainWindow : Window
     {
         if (Tabs.SelectedIndex < 0) return;
         if (MenuPage.Visibility == Visibility.Visible && !deletingNote) SetMenu(false);
+        ExportAction.IsEnabled = HistoryAction.IsEnabled = !Current.IsExtension;
+        if (Current.IsExtension)
+        {
+            TitleHost.Content = null;
+            Host.Content = Current.ExtensionContent;
+            Hint.Visibility = Visibility.Collapsed;
+            Count.Text = $"{Tabs.Items.Count} 个标签";
+            Status.Text = "扩展";
+            Status.ToolTip = null;
+            Tabs.ScrollIntoView(Current);
+            Tabs.Focus();
+            RefreshExtensionActivity();
+            return;
+        }
+        lastNote = Current;
         Materialize(Current);
         TitleHost.Content = Current.Title;
         Host.Content = Current.Editor;
         Tabs.ScrollIntoView(Current);
         Current.Editor.Focus();
+        RefreshExtensionActivity();
         RefreshCount();
         if (IsLoaded) Changed();
         else ShowState();
@@ -167,6 +204,14 @@ public partial class MainWindow : Window
             if (action.Tag is "All") action.IsEnabled = Tabs.Items.Cast<Page>().Any(p => !p.Pinned);
         }
         reveal.IsEnabled = copy.IsEnabled = false;
+        var pin = menu.Items.OfType<MenuItem>().Single(item => item.Tag is "Pin");
+        pin.IsEnabled = !page.IsExtension;
+        ((MenuItem)menu.Items[menu.Items.Count - 1]).IsEnabled = !page.IsExtension;
+        if (page.IsExtension)
+        {
+            label.Text = "扩展标签";
+            return;
+        }
         label.Text = "正在获取位置…";
         if (page.Data.Source == null && dirty) await Save();
         var path = page.Data.Source?.Path ?? store.BodyPath(page.Data.Id);
@@ -215,6 +260,7 @@ public partial class MainWindow : Window
     /// <summary>仅统计当前页，空页显示输入提示。</summary>
     private void RefreshCount()
     {
+        if (Current.IsExtension) return;
         int length = Current.Editor.Text.Length;
         Count.Text = $"{length:N0} 字符     ·     {Tabs.Items.Count} 个标签";
         Hint.Visibility = length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -234,6 +280,7 @@ public partial class MainWindow : Window
     /// <summary>区分草稿落盘与原件同步状态，防止误以为自动保存已修改原件。</summary>
     private void ShowState()
     {
+        if (Current.IsExtension) return;
         var data = Current.Data;
         Status.ToolTip = data.Source?.Path;
         Status.Text = dirty ? "●  草稿待保存" : data.Source == null ? "●  本地草稿已保存" :
@@ -244,11 +291,11 @@ public partial class MainWindow : Window
     private Task QueueSave()
     {
         timer.Stop();
-        var open = Tabs.Items.Cast<Page>().ToArray();
+        var open = OpenNotes.ToArray();
         // 在 UI 线程取出格式快照，关闭或移入回收站的脏页也要保留标记。
         foreach (var page in open.Concat(closed).Concat(trash).Where(p => p.BodyDirty))
             page.Data = page.Data with { Completed = page.Editor.Completed() };
-        var library = new Library(Tabs.SelectedIndex, open.Select(p => p.Data).ToArray(),
+        var library = new Library(Math.Max(0, Array.IndexOf(open, lastNote)), open.Select(p => p.Data).ToArray(),
             closed.Select(p => p.Data).ToArray(), trash.Select(p => p.Data).ToArray());
         var changes = open.Concat(closed).Concat(trash).Where(p => p.BodyDirty)
             .Select(p => (p.Data.Id, p.Editor.Text)).ToArray();
@@ -283,7 +330,7 @@ public partial class MainWindow : Window
     /// <summary>手动保存才允许写回来源。写入期间的新输入保留为下一次待提交内容。</summary>
     private async Task SaveCurrent()
     {
-        if (writing || Current.Editor.IsReadOnly) return;
+        if (writing || Current.IsExtension || Current.Editor.IsReadOnly) return;
         var page = Current;
         if (page.Data.Source is not { } source) { await Save(); return; }
         writing = true;
@@ -330,6 +377,7 @@ public partial class MainWindow : Window
     /// <summary>新建时避开已有的未命名编号。</summary>
     private void Create(object sender, RoutedEventArgs e)
     {
+        if (ExtensionPage.Visibility == Visibility.Visible) SetMenu(false);
         string name = "未命名";
         for (int i = 2; Tabs.Items.Cast<Page>().Any(p => p.Name == name); i++) name = $"未命名 {i}";
         var category = MenuPage.IsVisible ? (Categories.SelectedItem as Category)?.Folder : null;
@@ -342,6 +390,7 @@ public partial class MainWindow : Window
     /// <summary>新建或按 F2 时选中当前标题，直接输入即可替换默认名称。</summary>
     private void FocusTitle()
     {
+        if (Current.IsExtension) return;
         TitleHost.UpdateLayout();
         Current.Title.Focus();
         Current.Title.SelectAll();
@@ -354,17 +403,20 @@ public partial class MainWindow : Window
     /// <summary>关闭与移入回收站分别保留状态，最后一页离开时补空白页。</summary>
     private void RemovePage(Page page, List<Page> destination)
     {
-        destination.Insert(0, page);
+        if (page.ExtensionContent is FeedView feed) _ = feed.StopAsync();
+        if (!page.IsExtension) destination.Insert(0, page);
         var index = Tabs.SelectedIndex;
         Tabs.Items.Remove(page);
-        if (Tabs.Items.Count == 0) Create(this, new RoutedEventArgs());
+        if (!OpenNotes.Any()) Create(this, new RoutedEventArgs());
         else if (Tabs.SelectedIndex < 0) Tabs.SelectedIndex = Math.Min(index, Tabs.Items.Count - 1);
-        Changed();
+        if (!page.IsExtension) Changed();
+        else RefreshCount();
     }
 
     /// <summary>恢复指定旧页，保留草稿身份和原文件冲突检测信息。</summary>
     private void Restore(Page page)
     {
+        if (ExtensionPage.Visibility == Visibility.Visible) SetMenu(false);
         closed.Remove(page);
         trash.Remove(page);
         if (page.Pinned) Tabs.Items.Insert(PinnedCount, page);
@@ -376,6 +428,7 @@ public partial class MainWindow : Window
     /// <summary>按需列出可恢复的草稿和历史正文，仅明确删除时进入回收站。</summary>
     private void ShowHistory(object sender, RoutedEventArgs e)
     {
+        if (Current.IsExtension) return;
         var menu = new ContextMenu { PlacementTarget = (Button)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         foreach (var group in new[] { closed, trash })
         {
@@ -441,7 +494,7 @@ public partial class MainWindow : Window
                 else
                 {
                     Tabs.SelectedItem = existing;
-                    if (MenuPage.Visibility == Visibility.Visible) SetMenu(false);
+                    if (EditorPage.Visibility != Visibility.Visible) SetMenu(false);
                 }
                 if (existing.Data.Source != source)
                     FlowDialog.Show(this, "磁盘内容已变化，已保留草稿。请先导出草稿，再将草稿移到回收站并重新打开原件。");
@@ -456,7 +509,7 @@ public partial class MainWindow : Window
     /// <summary>仅在用户选择导出路径后写入 UTF-8 文件，不绑定后续自动保存。</summary>
     private void Export(object sender, RoutedEventArgs e)
     {
-        if (Current.Editor.IsReadOnly) return;
+        if (Current.IsExtension || Current.Editor.IsReadOnly) return;
         var dialog = new SaveFileDialog { FileName = Current.Name, Filter = "文本文件|*.txt|Markdown|*.md|所有文件|*.*" };
         if (dialog.ShowDialog(this) != true) return;
         if (string.Equals(dialog.FileName, Current.Data.Source?.Path, StringComparison.OrdinalIgnoreCase))
@@ -493,6 +546,10 @@ public partial class MainWindow : Window
         var change = new MenuItem { Header = "更改存储位置", InputGestureText = "选择文件夹…" };
         change.Click += async (_, _) => await ChangeStorage(backup.IsChecked);
         menu.Items.Add(change);
+        menu.Items.Add(new Separator());
+        var manage = new MenuItem { Header = "扩展管理" };
+        manage.Click += ShowExtensions;
+        menu.Items.Add(manage);
         return menu;
     }
 
@@ -538,7 +595,7 @@ public partial class MainWindow : Window
         {
             libraryBusy = false;
             IsEnabled = true;
-            Current.Editor.Focus();
+            Current.Editor?.Focus();
         }
     }
 
@@ -563,7 +620,7 @@ public partial class MainWindow : Window
         }
         var candidates = paths.Length > 0
             ? paths.Select(path => new MergeItem(Path.GetFileNameWithoutExtension(path), path, null) { Selected = true })
-            : Tabs.Items.Cast<Page>().Concat(closed).Select(p => new MergeItem(p.Name,
+            : OpenNotes.Concat(closed).Select(p => new MergeItem(p.Name,
                 (closed.Contains(p) ? "最近关闭 · " : "已打开 · ") + store.BodyPath(p.Data.Id), p.Data)
                 { Selected = p == Current });
         var dialog = new MergeDialog(this, candidates);
@@ -605,7 +662,7 @@ public partial class MainWindow : Window
         {
             libraryBusy = false;
             IsEnabled = true;
-            Current.Editor.Focus();
+            Current.Editor?.Focus();
         }
     }
 
@@ -659,7 +716,7 @@ public partial class MainWindow : Window
         {
             libraryBusy = false;
             IsEnabled = true;
-            Current.Editor.Focus();
+            Current.Editor?.Focus();
         }
     }
 
@@ -676,6 +733,11 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             ToggleMenu(this, e);
+            return;
+        }
+        if (ExtensionPage.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape) { SetMenu(false); e.Handled = true; }
             return;
         }
         if (MenuPage.Visibility == Visibility.Visible)

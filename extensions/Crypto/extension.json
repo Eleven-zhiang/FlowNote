@@ -1,0 +1,15 @@
+{
+  "Protocol": 1,
+  "Id": "crypto",
+  "Version": "1.0.0",
+  "Executable": "FlowNote.Crypto.exe",
+  "ItemPattern": "(?i)[a-z0-9]{1,15}([-/]USDT)?",
+  "SignedColors": true,
+  "Name": "加密市场",
+  "Description": "OKX 现货 · USDT 计价 · 24 小时涨跌",
+  "Title": "加密市场",
+  "Hint": "输入币种或 USDT 交易对，用空格分隔，例如 BTC ETH SOL DOGE-USDT",
+  "Source": "OKX 现货 · 本地时间",
+  "Default": "BTC ETH SOL",
+  "Columns": ["交易对", "最新价", "24h 涨跌额", "24h 涨跌幅", "行情时间"]
+}

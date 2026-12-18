@@ -22,7 +22,7 @@ public partial class MainWindow
         if (ItemsControl.ItemsControlFromItemContainer((MenuItem)sender) is not ContextMenu menu ||
             menu.PlacementTarget is not FrameworkElement target) return;
         var page = target.DataContext is MenuRow row ? row.Target : target.DataContext as Page;
-        if (page == null || libraryBusy || writing || opening > 0) return;
+        if (page == null || page.IsExtension || libraryBusy || writing || opening > 0) return;
         libraryBusy = true;
         IsEnabled = false;
         try
@@ -41,8 +41,8 @@ public partial class MainWindow
             closed.Remove(page);
             trash.Remove(page);
             if (Tabs.Items.Contains(page)) Tabs.Items.Remove(page);
-            if (Tabs.Items.Count == 0) Tabs.Items.Add(new Page(result.State.Open[0]));
-            Tabs.SelectedIndex = result.State.Selected;
+            if (!OpenNotes.Any()) Tabs.Items.Insert(0, new Page(result.State.Open[0]));
+            Tabs.SelectedItem = OpenNotes.ElementAt(result.State.Selected);
             RefreshCount();
             if (MenuPage.Visibility == Visibility.Visible) ReloadCategories(index, category?.Folder);
             if (result.Remaining.Count > 0)
@@ -54,7 +54,7 @@ public partial class MainWindow
             deletingNote = false;
             libraryBusy = false;
             IsEnabled = true;
-            if (MenuPage.Visibility != Visibility.Visible) Current.Editor.Focus();
+            if (MenuPage.Visibility != Visibility.Visible) Current.Editor?.Focus();
         }
     }
     private sealed record MenuRow(Page Target, string State, string Tint, string Detail)
@@ -65,11 +65,12 @@ public partial class MainWindow
 
     /// <summary>菜单与编辑器共用窗口，切换页面不关闭标签或重新创建编辑器。</summary>
     private void ToggleMenu(object sender, RoutedEventArgs e) =>
-        SetMenu(MenuPage.Visibility != Visibility.Visible);
+        SetMenu(MenuPage.Visibility != Visibility.Visible && ExtensionPage.Visibility != Visibility.Visible);
 
     /// <summary>进入菜单时刷新分类统计，返回时恢复正在编辑的笔记和光标。</summary>
     private void SetMenu(bool visible)
     {
+        ExtensionPage.Visibility = Visibility.Collapsed;
         MenuPage.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         EditorPage.Visibility = ExportAction.Visibility = HistoryAction.Visibility =
             visible ? Visibility.Collapsed : Visibility.Visible;
@@ -91,12 +92,12 @@ public partial class MainWindow
     {
         var categories = new List<Category>
         {
-            new("全部笔记", "\uE8F1", Tabs.Items.Count + closed.Count),
-            new("已打开", "\uE8A5", Tabs.Items.Count),
+            new("全部笔记", "\uE8F1", OpenNotes.Count() + closed.Count),
+            new("已打开", "\uE8A5", OpenNotes.Count()),
             new("最近关闭", "\uE823", closed.Count),
             new("回收站", "\uE74D", trash.Count)
         };
-        var counts = Tabs.Items.Cast<Page>().Concat(closed).ToLookup(p => p.Data.Category, StringComparer.OrdinalIgnoreCase);
+        var counts = OpenNotes.Concat(closed).ToLookup(p => p.Data.Category, StringComparer.OrdinalIgnoreCase);
         categories.Add(new("未分类", "\uE8B7", counts[""].Count(), ""));
         try
         {
@@ -211,7 +212,7 @@ public partial class MainWindow
         SearchHint.Visibility = MenuSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var rows = new List<MenuRow>();
         if (category.IsFolder || Categories.SelectedIndex is 0 or 1)
-            foreach (var page in Tabs.Items.Cast<Page>())
+            foreach (var page in OpenNotes)
                 rows.Add(new(page, page == Current ? "●  当前笔记" : "已打开",
                     page == Current ? "#12745B" : "#747975", page.Data.Source?.Path ?? page.Name));
         if (category.IsFolder || Categories.SelectedIndex is 0 or 2)

@@ -80,7 +80,7 @@
       </Style>
      </Button.Style>
     </Button>
-    <Button Content="&#xE8BB;" ToolTip="关闭" AutomationProperties.Name="关闭" Command="{x:Static SystemCommands.CloseWindowCommand}">
+    <Button Content="&#xE8BB;" ToolTip="收起到系统托盘" AutomationProperties.Name="收起到系统托盘" Command="{x:Static SystemCommands.CloseWindowCommand}">
      <Button.Style>
       <Style TargetType="Button" BasedOn="{StaticResource WindowAction}">
        <Style.Triggers>
@@ -105,7 +105,7 @@
     <Button Content="合并" ToolTip="合并已打开或最近关闭的笔记" Click="Merge"/>
     <Button x:Name="HistoryAction" Content="历史" Click="ShowHistory" ToolTip="最近关闭、历史版本与回收站"/>
     <Button Content="设置" Click="Settings" ToolTip="设置笔记存储位置"/>
-    <Button x:Name="NewNote" Background="#202220" Foreground="White" Margin="8,0,0,0" Padding="13,7" Click="Create" ToolTip="新建笔记  Ctrl+N">
+    <Button Visibility="{Binding Visibility, ElementName=MenuPage}" Background="#202220" Foreground="White" Margin="8,0,0,0" Padding="13,7" Click="Create" ToolTip="新建笔记  Ctrl+N">
      <StackPanel Orientation="Horizontal">
       <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" VerticalAlignment="Center"/>
       <TextBlock x:Name="NewLabel" Text="新建笔记" Margin="8,0,0,0"/>
@@ -127,13 +127,17 @@
   <DockPanel x:Name="EditorPage">
   <Border DockPanel.Dock="Top" BorderBrush="#E9EAE8" BorderThickness="0,0,0,1">
    <DockPanel>
-   <Button DockPanel.Dock="Right" x:Name="CloseAllButton" Click="CloseAllTabs" ToolTip="关闭全部未固定标签（可恢复）  Ctrl+Shift+W"
-           AutomationProperties.Name="关闭全部标签" Padding="9,6" Margin="6,0,0,0" VerticalAlignment="Center">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+   <Button x:Name="NewNote" Background="#202220" Foreground="White"
+           Margin="8,0,0,0" Padding="13,7" VerticalAlignment="Center" Click="Create" ToolTip="新建笔记  Ctrl+N">
     <StackPanel Orientation="Horizontal">
-     <Path Data="M1,4 V13 H10 M4,1 H13 V10 H4 Z M6.5,3.5 L10.5,7.5 M10.5,3.5 L6.5,7.5" Stroke="#656C67" StrokeThickness="1.1" VerticalAlignment="Center"/>
-     <TextBlock Text="关闭全部" FontSize="12" Foreground="#656C67" Margin="6,0,0,0"/>
+     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" VerticalAlignment="Center"/>
+     <TextBlock Text="新建笔记" Margin="8,0,0,0"/>
     </StackPanel>
    </Button>
+   <Button x:Name="NewNoteMenuButton" Background="#202220" Foreground="White" Padding="7,7" Margin="1,0,0,0"
+           VerticalAlignment="Center" Visibility="Collapsed" Click="OpenNewMenu" ToolTip="新建内容" Content="&#xE70D;" FontFamily="Segoe MDL2 Assets"/>
+   </StackPanel>
    <ListBox x:Name="Tabs" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto"
      PreviewMouseLeftButtonDown="StartTabGesture" PreviewMouseMove="TrackTabGesture"
      PreviewMouseLeftButtonUp="FinishTabGesture" LostMouseCapture="CancelTabGesture"
@@ -312,6 +316,18 @@
      </ListBox>
      <TextBlock x:Name="EmptyMenu" Foreground="#747975" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
     </Grid>
+   </DockPanel>
+  </Grid>
+  <Grid x:Name="ExtensionPage" Visibility="Collapsed">
+   <DockPanel Margin="22,8,0,0">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+     <Button DockPanel.Dock="Right" Content="＋ 安装扩展" Click="InstallExtension" Padding="12,7" Background="#202220" Foreground="White"/>
+     <TextBlock Text="扩展管理" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" x:Name="ExtensionFooter" Foreground="#747975" FontSize="12" Margin="0,12,0,0"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="ExtensionCards" MaxWidth="760"/>
+    </ScrollViewer>
    </DockPanel>
   </Grid>
   </Grid>

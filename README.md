@@ -17,6 +17,12 @@ A local-first plain text notebook for Windows. Organize TXT files, pin tabs, mer
 2. 按 `Ctrl+N` 新建笔记，输入标题后回车。停笔约 650 毫秒后自动保存草稿。按 `Ctrl+M` 搜索标题或拖动笔记到分类。
 3. 选中整行，右键「标记完成」，任务会移到末尾。按 `Ctrl+Z` 可撤销。历史版本可作为独立草稿打开。
 
+## 托盘与可选扩展
+
+关闭窗口或按 Alt+F4 会保存草稿并收起到系统托盘。单击托盘图标或再次启动程序即可恢复。备份或升级前，请右键托盘图标选择「退出」。
+
+在「设置 → 扩展管理」中启用股票行情或加密市场，再点击「新建笔记」右侧的箭头打开行情标签。扩展默认停用，刷新时分别联网获取腾讯沪深行情或 OKX 现货行情。笔记功能可以离线使用。详见[扩展说明](docs/guide.md#扩展)。
+
 ## 处理已有 TXT
 
 | 目的 | 操作 | 原件会怎样 |
@@ -36,5 +42,10 @@ dotnet build FlowNote.slnx -c Release
 dotnet test FlowNote.slnx -c Release --no-build
 dotnet run --project src/FlowNote.csproj -c Release --no-build
 ```
+
+从源码运行时，解决方案会分别编译两个扩展。打开「设置 → 扩展管理」，安装对应的输出文件夹后再启用。仅安装可信来源的扩展，扩展以当前用户权限运行。
+
+- 股票行情 — `extensions/Stocks/bin/Release/net10.0`
+- 加密市场 — `extensions/Crypto/bin/Release/net10.0`
 
 欢迎[参与开发](CONTRIBUTING.md)。项目采用 [MIT 许可证](LICENSE)。

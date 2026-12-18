@@ -1,1 +1,6 @@
-<Solution><Project Path="src/FlowNote.csproj" /><Project Path="tests/FlowNote.Tests.csproj" /></Solution>
+<Solution>
+  <Project Path="src/FlowNote.csproj" />
+  <Project Path="tests/FlowNote.Tests.csproj" />
+  <Project Path="extensions/Stocks/Stocks.csproj" />
+  <Project Path="extensions/Crypto/Crypto.csproj" />
+</Solution>

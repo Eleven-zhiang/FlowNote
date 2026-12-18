@@ -1,0 +1,15 @@
+{
+  "Protocol": 1,
+  "Id": "stocks",
+  "Version": "1.0.0",
+  "Executable": "FlowNote.ExtensionHost.exe",
+  "ItemPattern": "(?i)(sh|sz)[0-9]{6}",
+  "SignedColors": true,
+  "Name": "股票行情",
+  "Description": "沪深股票及指数行情，按需启动独立行情进程。",
+  "Title": "我的自选",
+  "Hint": "沪深代码，以空格分隔，例如 sh600000 sz000001",
+  "Source": "腾讯行情 · 可能延迟",
+  "Default": "sh000001 sz399001 sz399006",
+  "Columns": ["名称 / 代码", "最新价", "涨跌额", "涨跌幅", "行情时间"]
+}

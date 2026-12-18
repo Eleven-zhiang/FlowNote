@@ -17,7 +17,7 @@ public partial class MainWindow
     private void ToggleTabPin(object sender, RoutedEventArgs e)
     {
         if (ItemsControl.ItemsControlFromItemContainer((MenuItem)sender) is not ContextMenu
-            { PlacementTarget: FrameworkElement { DataContext: Page page } } || !Tabs.Items.Contains(page)) return;
+            { PlacementTarget: FrameworkElement { DataContext: Page page } } || page.IsExtension || !Tabs.Items.Contains(page)) return;
         int boundary = PinnedCount;
         page.TogglePin();
         MoveTab(Tabs.Items.IndexOf(page), boundary);
@@ -139,7 +139,9 @@ public partial class MainWindow
         if (removed.Count == 0) return;
         keep ??= Current.Pinned ? Current : Tabs.Items.Cast<Page>().FirstOrDefault(p => p.Pinned);
         if (keep != null) Tabs.SelectedItem = keep;
-        closed.InsertRange(0, removed);
+        closed.InsertRange(0, removed.Where(page => !page.IsExtension));
+        foreach (var page in removed)
+            if (page.ExtensionContent is FeedView feed) _ = feed.StopAsync();
         if (keep == null)
         {
             Tabs.Items.Clear();
@@ -148,7 +150,8 @@ public partial class MainWindow
         else
         {
             foreach (var page in removed) Tabs.Items.Remove(page);
-            Changed();
+            if (!OpenNotes.Any()) Create(this, new RoutedEventArgs());
+            else Changed();
         }
     }
 }

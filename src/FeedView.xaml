@@ -1,0 +1,29 @@
+<UserControl x:Class="FlowNote.FeedView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <DockPanel Margin="0,20,0,0">
+  <DockPanel DockPanel.Dock="Top">
+   <Button DockPanel.Dock="Right" Content="刷新" Click="Refresh" Padding="14,6" Background="#F2F5F3"/>
+   <CheckBox DockPanel.Dock="Right" x:Name="Monochrome" Content="黑白" Margin="0,0,12,0" VerticalAlignment="Center"/>
+   <ComboBox DockPanel.Dock="Right" x:Name="Frequency" Margin="0,0,12,0" Padding="8,5" SelectedIndex="1" VerticalAlignment="Center">
+    <ComboBoxItem Content="手动刷新"/><ComboBoxItem Content="每 60 秒"/><ComboBoxItem Content="每 5 分钟"/>
+   </ComboBox>
+   <TextBlock x:Name="Heading" FontSize="21" FontWeight="Bold"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Top" Margin="0,16,0,16">
+   <Button DockPanel.Dock="Right" Content="保存自选" Click="Apply" Margin="10,0,0,0" Background="#202220" Foreground="White"/>
+   <Border CornerRadius="6" BorderBrush="#DDE1DE" BorderThickness="1" Padding="10,6">
+    <TextBox x:Name="Query" MaxLength="320" VerticalContentAlignment="Center" BorderThickness="0" KeyDown="EnterQuery"/>
+   </Border>
+  </DockPanel>
+  <TextBlock DockPanel.Dock="Top" x:Name="Help" Margin="0,-7,0,16" FontSize="12" Foreground="#68736C"/>
+  <Border DockPanel.Dock="Bottom" BorderBrush="#E9EAE8" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Right" x:Name="SourceLabel" Foreground="#747975" FontSize="12"/>
+    <TextBlock x:Name="Message" Foreground="#12745B" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <StackPanel x:Name="Table"/>
+  </ScrollViewer>
+ </DockPanel>
+</UserControl>

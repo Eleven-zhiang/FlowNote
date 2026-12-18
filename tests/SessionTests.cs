@@ -398,7 +398,7 @@ public sealed class SessionTests : IDisposable
         menu.Items.OfType<MenuItem>().Single(i => i.Tag is "Others").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.Single(tabs.Items.Cast<object>());
         Assert.Equal("丙", ((NoteEditor)active.Content).Text);
-        ((Button)next.FindName("CloseAllButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        TabAction(next, 0, "All");
         Assert.Single(tabs.Items.Cast<object>());
         Assert.Empty(((NoteEditor)active.Content).Text);
         next.Close();
@@ -444,12 +444,11 @@ public sealed class SessionTests : IDisposable
         TabAction(restored, 2, "Others");
         var tabs = (ListBox)restored.FindName("Tabs");
         Assert.Equal(3, tabs.Items.Count);
-        var close = (Button)restored.FindName("CloseAllButton");
-        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        TabAction(restored, 0, "All");
+        TabAction(restored, 0, "All");
         Assert.Equal(2, tabs.Items.Count);
         TabAction(restored, 0, "Pin");
-        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        TabAction(restored, 0, "All");
         restored.Close();
         var final = store.Load();
         Assert.Equal("丙", Assert.Single(final.Open).Name);
@@ -549,6 +548,16 @@ public sealed class SessionTests : IDisposable
                 var host = (ContentControl)window.FindName("Host");
                 var preview = new RenderTargetBitmap(920, 620, 96, 96, PixelFormats.Pbgra32);
                 var surface = (FrameworkElement)window.Content;
+                // 最小窗口下，标签滚动区域应给新建按钮留出空间。
+                surface.Measure(new Size(window.MinWidth, 620));
+                surface.Arrange(new Rect(0, 0, window.MinWidth, 620));
+                surface.UpdateLayout();
+                var createTab = (Button)window.FindName("NewNote");
+                Assert.Null(window.FindName("CloseAllButton"));
+                var createOrigin = createTab.TranslatePoint(new Point(), surface);
+                var tabStrip = (ListBox)window.FindName("Tabs");
+                Assert.True(tabStrip.TranslatePoint(new Point(), surface).X + tabStrip.ActualWidth <= createOrigin.X);
+                Assert.True(createTab.ActualWidth > 0 && createOrigin.X + createTab.ActualWidth <= window.MinWidth);
                 surface.Measure(new Size(920, 620));
                 surface.Arrange(new Rect(0, 0, 920, 620));
                 surface.UpdateLayout();
@@ -714,6 +723,8 @@ public sealed class SessionTests : IDisposable
                 CheckTabActions();
                 phase = "固定标签";
                 CheckPinnedTabs();
+                phase = "扩展标签隔离";
+                CheckExtensionTab();
                 phase = "应用退出";
                 app.Shutdown();
             }
@@ -723,6 +734,82 @@ public sealed class SessionTests : IDisposable
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(60)), phase);
         Assert.Null(error);
+    }
+
+    /// <summary>验证扩展前后台切页与批量关闭不会把扩展写入笔记清单或最近关闭。</summary>
+    private void CheckExtensionTab()
+    {
+        var root = Path.Combine(folder, "Extensions");
+        var settings = Path.Combine(folder, "Settings");
+        var package = Path.Combine(root, "fixture");
+        Directory.CreateDirectory(package);
+        File.WriteAllText(Path.Combine(package, "worker.exe"), "");
+        File.WriteAllText(Path.Combine(package, "extension.json"), """
+            {"Protocol":1,"Id":"fixture","Name":"测试扩展","Version":"1.0","Executable":"worker.exe",
+             "Title":"数据","Default":"","Columns":["结果"]}
+            """);
+        var manager = new ExtensionManager(root, settings);
+        var extension = Assert.Single(manager.Discover());
+        Assert.Empty(manager.ReadSettings().Enabled);
+        manager.SaveSettings(new(["fixture"]));
+        var notes = new DraftStore(Path.Combine(folder, "扩展隔离"));
+        var baseline = notes.Load();
+        var window = new MainWindow(notes, root, settings);
+        var dispatcher = window.Dispatcher;
+        var previousContext = SynchronizationContext.Current;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+            var loaded = window.LoadExtensions();
+            var frame = new DispatcherFrame();
+            _ = loaded.ContinueWith(_ => dispatcher.BeginInvoke(new Action(() => frame.Continue = false)), TaskScheduler.Default);
+            Dispatcher.PushFrame(frame);
+            loaded.GetAwaiter().GetResult();
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(previousContext); }
+        window.OpenExtension(extension);
+        var tabs = (ListBox)window.FindName("Tabs");
+        Assert.Equal(baseline.Open.Length + 1, tabs.Items.Count);
+        Assert.IsType<FeedView>(((ContentControl)window.FindName("Host")).Content);
+        TabAction(window, tabs.SelectedIndex, "Others");
+        Assert.Equal(2, tabs.Items.Count);
+        window.Close();
+        var saved = notes.Load();
+        Assert.DoesNotContain(saved.Open.Concat(saved.Closed), entry => entry.Name == "测试扩展");
+        Assert.Single(saved.Open);
+        Assert.Equal(0, saved.Selected);
+    }
+
+    /// <summary>安装和更新只替换目标 ID 的完整包，卸载后保留单独存放的配置。</summary>
+    [Fact]
+    public void ManagesExtensionPackages()
+    {
+        var root = Path.Combine(folder, "installed");
+        var package = Path.Combine(folder, "package");
+        var manager = new ExtensionManager(root, folder);
+        Assert.Empty(manager.Discover());
+        Directory.CreateDirectory(package);
+        var manifest = Path.Combine(package, "extension.json");
+        var original = """
+            {"Protocol":1,"Id":"fixture","Name":"测试扩展","Version":"1.0","Executable":"worker.exe",
+             "Title":"数据","Default":"","Columns":["结果"]}
+            """;
+        File.WriteAllText(manifest, original);
+        Assert.ThrowsAny<IOException>(() => ExtensionManager.ReadPackage(package));
+        File.WriteAllText(Path.Combine(package, "worker.exe"), "");
+        manager.Install(ExtensionManager.ReadPackage(package), update: false);
+        var installed = Assert.Single(manager.Discover());
+        Assert.Empty(manager.ReadSettings().Enabled);
+        var options = manager.OptionsFile(installed.Id);
+        Directory.CreateDirectory(Path.GetDirectoryName(options)!);
+        File.WriteAllText(options, "preferences");
+        File.WriteAllText(manifest, original.Replace("1.0", "1.1"));
+        manager.Install(ExtensionManager.ReadPackage(package), update: true);
+        var updated = Assert.Single(manager.Discover());
+        Assert.Equal("1.1", updated.Manifest.Version);
+        manager.Uninstall(updated);
+        Assert.Empty(manager.Discover());
+        Assert.Equal("preferences", File.ReadAllText(options));
     }
 
     /// <summary>仅清理本测试生成的临时会话目录。</summary>
