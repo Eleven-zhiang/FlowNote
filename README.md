@@ -3,9 +3,17 @@
 [![Windows](https://github.com/Eleven-zhiang/FlowNote/actions/workflows/windows.yml/badge.svg)](https://github.com/Eleven-zhiang/FlowNote/actions/workflows/windows.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-16765d)](LICENSE)
 
-把散落在电脑里的 TXT 整理成一个本地笔记库。用标签切换草稿，按文件夹分类，把完成的任务移到文末。正文始终可以用普通文本编辑器读取。
+**打工人的摸鱼神器｜一个窗口，写笔记、看股市、看加密行情。**
 
-A local-first plain text notebook for Windows. Organize TXT files, pin tabs, merge notes and recover earlier drafts. Chinese interface.
+左边是会议纪要，右边是自选股和 BTC。点一下标签看涨跌，再点一下回到刚才写的那一行。想让行情页低调一点？打开黑白模式，红绿数字就变成一张素净的表格。
+
+- **看股市** · 输入 `sh000001 sz399001`，把上证指数、深证成指和自选股放在一起看。
+- **看加密** · 输入 `BTC ETH SOL`，查看 USDT 现货价格和过去 24 小时的涨跌幅。
+- **按自己的节奏刷新** · 两个市场各有自选列表，可手动刷新或每 1、5 分钟刷新。默认切回笔记、最小化窗口或收进托盘就暂停。
+
+行情来自腾讯和 OKX，可能有延迟。只想写笔记？扩展默认关闭，照常离线整理 TXT、固定标签、合并草稿和恢复历史版本。
+
+A local-first Windows notebook with optional stock and crypto watchlists in separate tabs. Chinese interface.
 
 **[下载 Windows x64 版](https://github.com/Eleven-zhiang/FlowNote/releases/latest)** · [使用手册与快捷键](docs/guide.md) · [反馈问题或建议](https://github.com/Eleven-zhiang/FlowNote/issues/new/choose)
 
