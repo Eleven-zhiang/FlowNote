@@ -1,0 +1,81 @@
+<Window x:Class="FlowNote.NoteBrowser" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="整理本地笔记" Width="720" Height="510"
+ MinWidth="640" MinHeight="390" WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI" Icon="FlowNote.ico"
+ FontSize="13" Foreground="#202220" Loaded="Scan" PreviewKeyDown="Shortcut">
+ <DockPanel Margin="26,20">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+    <Button Content="切换目录" Click="Choose" Margin="0,0,8,0"/>
+    <Button Content="刷新" Click="Scan"/>
+   </StackPanel>
+   <StackPanel>
+    <TextBlock Text="本地笔记" FontSize="19" FontWeight="SemiBold"/>
+    <TextBlock x:Name="Folder" Foreground="#747975" TextTrimming="CharacterEllipsis" Margin="0,5,10,0"/>
+   </StackPanel>
+  </DockPanel>
+  <Border DockPanel.Dock="Top" Background="#F6F7F6" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+   <Grid>
+    <TextBlock x:Name="Hint" Text="搜索文件名、路径或日期（如 2026-12）" Foreground="#747975"/>
+    <TextBox x:Name="Query" BorderThickness="0" Background="Transparent" TextChanged="Filter"/>
+   </Grid>
+  </Border>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+   <Button x:Name="ImportButton" DockPanel.Dock="Right" Content="导入所选" Click="ImportSelected" Background="#202220" Foreground="White" IsEnabled="False"/>
+   <Button x:Name="MergeButton" DockPanel.Dock="Right" Content="合并所选" ToolTip="生成新笔记，不移动原文件" Click="MergeSelected" Margin="0,0,6,0" IsEnabled="False"/>
+   <Button DockPanel.Dock="Right" Content="打开笔记" Click="Open" Margin="0,0,8,0"/>
+   <CheckBox x:Name="KeepSource" DockPanel.Dock="Right" Content="保留原文件" VerticalAlignment="Center" Margin="8,0" ToolTip="默认移动，校验通过后删除原文件"/>
+   <TextBlock x:Name="Destination" VerticalAlignment="Center" Foreground="#656A66" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Top">
+   <Button DockPanel.Dock="Right" Content="清空选择" Click="ClearSelection"/>
+   <Button DockPanel.Dock="Right" Content="全选当前结果" Click="SelectMatches"/>
+   <TextBlock x:Name="Summary" VerticalAlignment="Center" Foreground="#12745B" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+  <ListBox x:Name="Results" BorderThickness="0" HorizontalContentAlignment="Stretch"
+   ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+   <ListBox.GroupStyle>
+    <GroupStyle>
+     <GroupStyle.HeaderTemplate>
+      <DataTemplate>
+       <Border BorderBrush="#E9EAE8" BorderThickness="0,0,0,1" Padding="0,12,0,8">
+        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+       </Border>
+      </DataTemplate>
+     </GroupStyle.HeaderTemplate>
+    </GroupStyle>
+   </ListBox.GroupStyle>
+   <ListBox.ItemContainerStyle>
+    <Style TargetType="ListBoxItem">
+     <EventSetter Event="MouseDoubleClick" Handler="Open"/>
+     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+     <Setter Property="Template">
+      <Setter.Value>
+       <ControlTemplate TargetType="ListBoxItem">
+        <Border x:Name="Row" Background="White" Padding="9,8" CornerRadius="6">
+         <ContentPresenter/>
+        </Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#F6F7F6"/></Trigger>
+         <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#E7F3EF"/></Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate>
+      </Setter.Value>
+     </Setter>
+    </Style>
+   </ListBox.ItemContainerStyle>
+   <ListBox.ItemTemplate>
+    <DataTemplate>
+     <DockPanel ToolTip="{Binding FullPath}">
+      <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,12,0" Click="UpdateCount" MouseDoubleClick="KeepBrowsing"
+                IsChecked="{Binding Chosen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="勾选后导入笔记库"/>
+      <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" VerticalAlignment="Center" Foreground="#747975"/>
+      <StackPanel Margin="0,0,14,0">
+       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+       <TextBlock Text="{Binding FullPath}" Foreground="#747975" FontSize="12" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+     </DockPanel>
+    </DataTemplate>
+   </ListBox.ItemTemplate>
+  </ListBox>
+ </DockPanel>
+</Window>

@@ -1,0 +1,20 @@
+<Window x:Class="FlowNote.FlowDialog" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FlowNote" Width="444" SizeToContent="Height"
+ WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False" WindowStyle="None"
+ AllowsTransparency="True" Background="Transparent" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="#1F2220">
+ <Border Style="{DynamicResource Flyout}" Padding="22,20" CornerRadius="16">
+  <StackPanel>
+   <TextBlock x:Name="Heading" FontWeight="SemiBold" FontSize="17" Margin="0,0,0,12"/>
+   <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+    <TextBlock x:Name="Body" Foreground="#555D58" TextWrapping="Wrap" LineHeight="21"/>
+   </ScrollViewer>
+   <Border x:Name="InputPanel" Visibility="Collapsed" Background="#F6F7F6" CornerRadius="8" Padding="12,10" Margin="0,14,0,0">
+    <TextBox x:Name="FolderName" Background="Transparent" BorderThickness="0" MaxLength="80"/>
+   </Border>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+    <Button x:Name="CancelAction" Content="取消" MinWidth="72" Margin="0,0,8,0" IsCancel="True"/>
+    <Button x:Name="ConfirmAction" Foreground="White" Background="#202220" MinWidth="78" Padding="14,8" Click="Confirm"/>
+   </StackPanel>
+  </StackPanel>
+ </Border>
+</Window>

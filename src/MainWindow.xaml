@@ -1,0 +1,322 @@
+<Window x:Class="FlowNote.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FlowNote" Width="920" Height="620"
+ MinWidth="658" MinHeight="360" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" Icon="FlowNote.ico"
+ FontSize="13" Foreground="#202220" Background="White" UseLayoutRounding="True"
+ PreviewKeyDown="Shortcut" Closing="OnClosing">
+ <WindowChrome.WindowChrome>
+  <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+ </WindowChrome.WindowChrome>
+ <Window.CommandBindings>
+  <CommandBinding Command="{x:Static SystemCommands.MinimizeWindowCommand}" Executed="MinimizeWindow"/>
+  <CommandBinding Command="{x:Static SystemCommands.MaximizeWindowCommand}" Executed="ToggleMaximize"/>
+  <CommandBinding Command="{x:Static SystemCommands.CloseWindowCommand}" Executed="CloseWindow"/>
+ </Window.CommandBindings>
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#202220"/>
+   <Setter Property="Padding" Value="12,7"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Box" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#F1F3F1"/></Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="IsMouseOver" Value="True"/>
+         <Condition Property="Foreground" Value="White"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="Box" Property="Background" Value="#3B403D"/>
+       </MultiTrigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".7"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="WindowAction" TargetType="Button">
+   <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+   <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+   <Setter Property="FontSize" Value="10"/>
+   <Setter Property="Width" Value="43"/>
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border Background="{TemplateBinding Background}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#EEF0EE"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".72"/></Trigger>
+   </Style.Triggers>
+  </Style>
+ </Window.Resources>
+ <DockPanel x:Name="WindowSurface" Background="White">
+  <DockPanel x:Name="TitleBar" DockPanel.Dock="Top" Height="52" LastChildFill="False" SizeChanged="FitTitleBar">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+    <Button Style="{StaticResource WindowAction}" Content="&#xE921;" ToolTip="最小化" AutomationProperties.Name="最小化" Command="{x:Static SystemCommands.MinimizeWindowCommand}"/>
+    <Button Command="{x:Static SystemCommands.MaximizeWindowCommand}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+     <Button.Style>
+      <Style TargetType="Button" BasedOn="{StaticResource WindowAction}">
+       <Setter Property="Content" Value="&#xE922;"/>
+       <Setter Property="ToolTip" Value="最大化"/>
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+         <Setter Property="Content" Value="&#xE923;"/>
+         <Setter Property="ToolTip" Value="还原"/>
+        </DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </Button.Style>
+    </Button>
+    <Button Content="&#xE8BB;" ToolTip="关闭" AutomationProperties.Name="关闭" Command="{x:Static SystemCommands.CloseWindowCommand}">
+     <Button.Style>
+      <Style TargetType="Button" BasedOn="{StaticResource WindowAction}">
+       <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+         <Setter Property="Background" Value="#C42B1C"/>
+         <Setter Property="Foreground" Value="White"/>
+        </Trigger>
+       </Style.Triggers>
+      </Style>
+     </Button.Style>
+    </Button>
+   </StackPanel>
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+    <StackPanel.Resources>
+     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="8,7"/>
+     </Style>
+    </StackPanel.Resources>
+    <Button Content="打开" ToolTip="打开并关联文件  Ctrl+O" Click="Import"/>
+    <Button x:Name="ExportAction" Content="导出" ToolTip="另存为文件  Ctrl+Shift+S" Click="Export"/>
+    <Button x:Name="OrganizeButton" Content="整理" ToolTip="浏览并勾选本地 TXT 文件，导入笔记库" Click="Organize"/>
+    <Button Content="合并" ToolTip="合并已打开或最近关闭的笔记" Click="Merge"/>
+    <Button x:Name="HistoryAction" Content="历史" Click="ShowHistory" ToolTip="最近关闭、历史版本与回收站"/>
+    <Button Content="设置" Click="Settings" ToolTip="设置笔记存储位置"/>
+    <Button x:Name="NewNote" Background="#202220" Foreground="White" Margin="8,0,0,0" Padding="13,7" Click="Create" ToolTip="新建笔记  Ctrl+N">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" VerticalAlignment="Center"/>
+      <TextBlock x:Name="NewLabel" Text="新建笔记" Margin="8,0,0,0"/>
+     </StackPanel>
+    </Button>
+   </StackPanel>
+   <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+    <Path Fill="#202220" VerticalAlignment="Center" Data="M0,9 L8,1 H24 L19,6 H9 L6,9 Z M0,21 L11,9 H18 L13,14 H10 L5,21 Z"/>
+    <TextBlock FontFamily="Segoe UI" FontWeight="Bold" FontSize="19" Text="FlowNote" Margin="9,0" VerticalAlignment="Center"/>
+    <Button x:Name="MenuToggle" WindowChrome.IsHitTestVisibleInChrome="True" Click="ToggleMenu" Background="#F6F7F6" Margin="4,0,0,0" ToolTip="切换菜单与编辑器  Ctrl+M">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock x:Name="MenuGlyph" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" VerticalAlignment="Center"/>
+      <TextBlock x:Name="MenuLabel" Text="菜单" Margin="7,0,0,0"/>
+     </StackPanel>
+    </Button>
+   </StackPanel>
+  </DockPanel>
+  <Grid Margin="20,4,20,14">
+  <DockPanel x:Name="EditorPage">
+  <Border DockPanel.Dock="Top" BorderBrush="#E9EAE8" BorderThickness="0,0,0,1">
+   <DockPanel>
+   <Button DockPanel.Dock="Right" x:Name="CloseAllButton" Click="CloseAllTabs" ToolTip="关闭全部未固定标签（可恢复）  Ctrl+Shift+W"
+           AutomationProperties.Name="关闭全部标签" Padding="9,6" Margin="6,0,0,0" VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal">
+     <Path Data="M1,4 V13 H10 M4,1 H13 V10 H4 Z M6.5,3.5 L10.5,7.5 M10.5,3.5 L6.5,7.5" Stroke="#656C67" StrokeThickness="1.1" VerticalAlignment="Center"/>
+     <TextBlock Text="关闭全部" FontSize="12" Foreground="#656C67" Margin="6,0,0,0"/>
+    </StackPanel>
+   </Button>
+   <ListBox x:Name="Tabs" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+     PreviewMouseLeftButtonDown="StartTabGesture" PreviewMouseMove="TrackTabGesture"
+     PreviewMouseLeftButtonUp="FinishTabGesture" LostMouseCapture="CancelTabGesture"
+     ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionChanged="SelectTab">
+    <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+    <ListBox.ItemContainerStyle>
+     <Style TargetType="ListBoxItem">
+      <Setter Property="Template">
+       <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+         <Border x:Name="Tab" Background="White" Padding="10,6,6,8" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+          <Border.ContextMenu>
+           <ContextMenu Opened="PrepareLocation">
+            <MenuItem IsEnabled="False">
+             <MenuItem.Header>
+               <TextBlock MaxWidth="302" TextWrapping="Wrap" Foreground="#656C67" FontSize="12" LineHeight="19"/>
+             </MenuItem.Header>
+            </MenuItem>
+            <Separator/>
+            <MenuItem Header="打开所在文件夹" Click="RevealFile"/>
+            <MenuItem Header="复制文件路径" Click="CopyLocation"/>
+            <Separator/>
+            <MenuItem Header="固定标签" Tag="Pin" Click="ToggleTabPin"/>
+            <MenuItem Header="关闭其他标签" Tag="Others" Click="CloseOtherTabs"/>
+            <MenuItem Header="关闭全部标签" Tag="All" Click="CloseAllTabs" InputGestureText="Ctrl+Shift+W"/>
+            <Separator/>
+            <MenuItem Header="永久删除笔记" Foreground="#AE3B30" Click="DeleteFromMenu"/>
+           </ContextMenu>
+          </Border.ContextMenu>
+          <StackPanel Orientation="Horizontal">
+           <TextBlock x:Name="PinIcon" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#12745B"
+                      VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed" ToolTip="已固定，批量关闭时保留"/>
+           <TextBlock Text="{Binding Name}" MaxWidth="145" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+           <Button x:Name="CloseNote" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" Padding="6" Margin="10,0,0,0" Click="CloseTab" ToolTip="关闭标签（可恢复）  Ctrl+W"/>
+          </StackPanel>
+         </Border>
+         <ControlTemplate.Triggers>
+          <DataTrigger Binding="{Binding Pinned}" Value="True"><Setter TargetName="PinIcon" Property="Visibility" Value="Visible"/></DataTrigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="#F6F7F6"/></Trigger>
+          <Trigger Property="IsSelected" Value="True">
+           <Setter TargetName="Tab" Property="BorderBrush" Value="#202220"/>
+           <Setter Property="FontWeight" Value="SemiBold"/>
+          </Trigger>
+          <Trigger Property="Tag" Value="before">
+           <Setter TargetName="Tab" Property="BorderBrush" Value="#12745B"/>
+           <Setter TargetName="Tab" Property="BorderThickness" Value="2,0,0,2"/>
+           <Setter TargetName="Tab" Property="Padding" Value="8,6,6,8"/>
+          </Trigger>
+          <Trigger Property="Tag" Value="after">
+           <Setter TargetName="Tab" Property="BorderBrush" Value="#12745B"/>
+           <Setter TargetName="Tab" Property="BorderThickness" Value="0,0,2,2"/>
+           <Setter TargetName="Tab" Property="Padding" Value="10,6,4,8"/>
+          </Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate>
+       </Setter.Value>
+      </Setter>
+     </Style>
+    </ListBox.ItemContainerStyle>
+   </ListBox>
+   </DockPanel>
+  </Border>
+  <Border DockPanel.Dock="Bottom" BorderBrush="#E9EAE8" BorderThickness="0,1,0,0" Padding="0,13,0,0" TextElement.FontSize="12">
+   <DockPanel>
+    <TextBlock x:Name="Count" DockPanel.Dock="Right" Foreground="#747975"/>
+    <TextBlock x:Name="Status" Foreground="#12745B" Text="●  本地草稿" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </Border>
+  <ContentControl x:Name="TitleHost" DockPanel.Dock="Top" Margin="0,18,0,0" HorizontalContentAlignment="Stretch"/>
+  <Grid Margin="0,12,0,18">
+   <TextBlock x:Name="Hint" Text="开始书写…" Foreground="#989E99" FontSize="16" Margin="2,2"/>
+   <ContentControl x:Name="Host" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  </Grid>
+  </DockPanel>
+  <Grid x:Name="MenuPage" Visibility="Collapsed">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="184"/>
+    <ColumnDefinition Width="*"/>
+   </Grid.ColumnDefinitions>
+   <Border BorderBrush="#E9EAE8" BorderThickness="0,0,1,0" Padding="0,6,18,0">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Top" Text="笔记菜单" Margin="11,0,0,17" Foreground="#747975" FontSize="12"/>
+     <ListBox x:Name="Categories" SelectionChanged="ChangeCategory" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemContainerStyle>
+       <Style TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+         <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+           <StackPanel>
+           <Border x:Name="FolderHeader" BorderBrush="#E9EAE8" BorderThickness="0,1,0,0" Margin="0,9,0,5" Padding="10,9,0,0" Visibility="Collapsed">
+            <DockPanel>
+             <Button x:Name="CreateFolder" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE710;" Padding="9,7" Click="NewCategory" ToolTip="新建分类"/>
+             <TextBlock Text="自定义分类" FontSize="12" Foreground="#747975" VerticalAlignment="Center" FontWeight="Normal"/>
+            </DockPanel>
+           </Border>
+           <Border x:Name="CategoryBox" Padding="12,11" CornerRadius="8" Background="Transparent" Margin="0,0,0,4"
+                   AllowDrop="{Binding IsFolder}" DragOver="FolderOver" DragLeave="FolderLeave" Drop="FolderDrop" ToolTip="{Binding Name}">
+            <DockPanel>
+             <TextBlock x:Name="SystemGlyph" DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="{Binding Icon}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+             <Path x:Name="FolderGlyph" DockPanel.Dock="Left" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"
+                   Stroke="{TemplateBinding Foreground}" StrokeThickness="1.2" StrokeLineJoin="Round"
+                   Data="M1,2 Q1,1 2,1 H6 L8,3 H14 Q15,3 15,4 V12 Q15,13 14,13 H2 Q1,13 1,12 Z M1,5 H15"/>
+             <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="#747975" FontSize="12"/>
+             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+           </Border>
+           </StackPanel>
+           <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Folder}" Value=""><Setter TargetName="FolderHeader" Property="Visibility" Value="Visible"/></DataTrigger>
+            <DataTrigger Binding="{Binding IsFolder}" Value="True">
+             <Setter TargetName="SystemGlyph" Property="Visibility" Value="Collapsed"/>
+             <Setter TargetName="FolderGlyph" Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CategoryBox" Property="Background" Value="#F6F7F6"/></Trigger>
+            <Trigger Property="IsSelected" Value="True">
+             <Setter TargetName="CategoryBox" Property="Background" Value="#EEF2EF"/>
+             <Setter Property="Foreground" Value="#12745B"/>
+             <Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+            <Trigger SourceName="CategoryBox" Property="Tag" Value="over">
+             <Setter TargetName="CategoryBox" Property="Background" Value="#CDEEE1"/>
+            </Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </Setter.Value>
+        </Setter>
+       </Style>
+      </ListBox.ItemContainerStyle>
+     </ListBox>
+    </DockPanel>
+   </Border>
+   <DockPanel Grid.Column="1" Margin="26,0,0,0">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+     <TextBlock DockPanel.Dock="Left" x:Name="LibraryTitle" FontSize="20" MaxWidth="155" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Border HorizontalAlignment="Right" MaxWidth="220" Width="200" CornerRadius="9" Background="#F6F7F6" Padding="12,9">
+      <DockPanel>
+       <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" Foreground="#747975" VerticalAlignment="Center" Margin="0,0,8,0"/>
+       <Grid>
+        <TextBlock x:Name="SearchHint" Text="搜索笔记标题" Foreground="#747975"/>
+        <TextBox x:Name="MenuSearch" BorderThickness="0" Background="Transparent" TextChanged="FilterMenu"/>
+       </Grid>
+      </DockPanel>
+     </Border>
+    </DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="#E9EAE8" Padding="0,12,0,0">
+     <TextBlock x:Name="MenuFooter" Foreground="#747975" FontSize="12"/>
+    </Border>
+    <Grid>
+     <ListBox x:Name="MenuNotes" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+              VirtualizingPanel.VirtualizationMode="Recycling">
+      <ListBox.ItemContainerStyle>
+       <Style TargetType="ListBoxItem">
+        <Setter Property="Template">
+         <Setter.Value><ControlTemplate TargetType="ListBoxItem">
+          <Border BorderBrush="#E9EAE8" BorderThickness="0,1,0,0" Padding="0,3">
+           <Button Click="OpenFromMenu" Padding="10,13" HorizontalContentAlignment="Stretch" ToolTip="{Binding Detail}"
+                   PreviewMouseLeftButtonDown="BeginNoteDrag" PreviewMouseMove="DragNote">
+            <Button.ContextMenu>
+             <ContextMenu>
+              <MenuItem Header="永久删除笔记" Foreground="#AE3B30" Click="DeleteFromMenu"/>
+             </ContextMenu>
+            </Button.ContextMenu>
+            <DockPanel>
+             <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Foreground="{Binding Tint}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
+             <TextBlock DockPanel.Dock="Right" Text="{Binding FolderLabel}" TextTrimming="CharacterEllipsis" MaxWidth="100" FontSize="12" Foreground="#747975" VerticalAlignment="Center"/>
+             <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" FontSize="17" Margin="0,0,14,0" VerticalAlignment="Center"/>
+             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+           </Button>
+          </Border>
+         </ControlTemplate></Setter.Value>
+        </Setter>
+       </Style>
+      </ListBox.ItemContainerStyle>
+     </ListBox>
+     <TextBlock x:Name="EmptyMenu" Foreground="#747975" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+    </Grid>
+   </DockPanel>
+  </Grid>
+  </Grid>
+ </DockPanel>
+</Window>
+
+
+

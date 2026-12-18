@@ -1,0 +1,49 @@
+<Window x:Class="FlowNote.MergeDialog" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="合并笔记" Width="580" Height="510"
+ MinWidth="510" MinHeight="360" WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI"
+ FontSize="13" Foreground="#202220" Icon="FlowNote.ico" Background="White">
+ <DockPanel Margin="26,20">
+  <StackPanel DockPanel.Dock="Top">
+   <TextBlock Text="合并笔记" FontWeight="SemiBold" FontSize="20"/>
+   <TextBlock x:Name="MergeHint" Text="合并成功后，所选原笔记将移入回收站，可从「历史」恢复。" TextWrapping="Wrap" Foreground="#747975" Margin="0,5,0,16"/>
+   <Border Background="#F6F7F6" CornerRadius="8" Padding="12,10">
+    <DockPanel>
+     <TextBlock Text="新标题" Foreground="#656A66" Margin="0,0,12,0"/>
+     <TextBox x:Name="ResultName" Text="合并笔记" MaxLength="150" Background="Transparent" BorderThickness="0"/>
+    </DockPanel>
+   </Border>
+   <DockPanel Margin="0,9,0,7">
+    <Button DockPanel.Dock="Right" Content="清空" Click="Clear"/>
+    <Button DockPanel.Dock="Right" Content="全选" Click="SelectAll"/>
+    <TextBlock x:Name="Summary" Foreground="#12745B" VerticalAlignment="Center"/>
+   </DockPanel>
+  </StackPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,18,0,0">
+   <Button x:Name="MergeAction" DockPanel.Dock="Right" Content="合并为新笔记" Background="#202220" Foreground="White" Click="Confirm" Padding="16,9"/>
+   <Button DockPanel.Dock="Right" IsCancel="True" Content="取消" Margin="0,0,8,0"/>
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <CheckBox x:Name="IncludeTitles" IsChecked="True" Content="插入各篇标题"/>
+    <CheckBox x:Name="KeepNotes" Content="保留原笔记" Margin="16,0,0,0" Checked="UpdateHint" Unchecked="UpdateHint"/>
+   </StackPanel>
+  </DockPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <ItemsControl x:Name="Candidates">
+    <ItemsControl.ItemTemplate>
+     <DataTemplate>
+      <Border BorderThickness="0,1,0,0" BorderBrush="#E9EAE8" Padding="3,9">
+       <DockPanel>
+        <Button DockPanel.Dock="Right" Content="↓" FontSize="16" ToolTip="下移" Tag="1" Click="Move"/>
+        <Button DockPanel.Dock="Right" Content="↑" FontSize="16" ToolTip="上移" Tag="-1" Click="Move"/>
+        <CheckBox VerticalAlignment="Center" Margin="0,0,6,0" IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Click="Refresh"/>
+        <StackPanel VerticalAlignment="Center" ToolTip="{Binding Detail}">
+         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+         <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#747975" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
+     </DataTemplate>
+    </ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </ScrollViewer>
+ </DockPanel>
+</Window>
